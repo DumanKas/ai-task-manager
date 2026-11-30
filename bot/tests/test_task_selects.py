@@ -1,10 +1,12 @@
 
-from services.tasks import new_task_telegram, old_task_telegram,complete_task,delete_task,get_tasks_by_user_id
+from services.tasks import new_task_telegram, old_task_telegram,complete_task,delete_task,get_tasks_by_user_id,get_task_by_task_id
 from core.models import Task, User
 from datetime import datetime, timedelta
 from services.tasks import ALMATY
 from sqlalchemy import select
 from core.constans import STATUS_NEW,STATUS_DELETED,STATUS_COMPLETED
+
+
 async def test_future_task_goes_to_new(session,create_user):
     moment_now =datetime(2026,11,4,12,0,0, tzinfo = ALMATY)
     task = Task(user_id = create_user.id, title = "Test Task", description = "Test desc", status = STATUS_NEW, deadline = moment_now + timedelta(hours=1))
@@ -219,3 +221,30 @@ async def test_get_tasks_by_user_id_time_check(session,create_user):
     await session.flush()
     res = await get_tasks_by_user_id(session, create_user.id)
     assert res[0].created_at > res[1].created_at
+
+async def test_get_task_by_task_id_return_task(session, create_user):
+    task = Task(user_id = create_user.id, title = "test_task_completed",description = "new_task_des",status = STATUS_COMPLETED)
+    session.add(task)
+    await session.flush()
+    res = await get_task_by_task_id(session, create_user.id, task.id)
+    assert res is not None
+    assert res.id == task.id
+
+
+async def test_get_task_by_task_id_deleted_returns_none(session, create_user):
+    task = Task(user_id = create_user.id, title = "test_task_completed",description = "new_task_des",status = STATUS_DELETED)
+    session.add(task)
+    await session.flush()
+    res = await get_task_by_task_id(session, create_user.id, task.id)
+    assert res is None
+
+
+async def test_get_task_id_another_user(session, create_user):
+    another_user = User(telegram_id = 888)
+    session.add(another_user)
+    await session.flush()
+    task = Task(user_id = create_user.id, title = "test_task_completed",description = "new_task_des",status = STATUS_NEW)
+    session.add(task)
+    await session.flush()
+    res = await get_task_by_task_id(session, another_user.id, task.id)
+    assert res is None
