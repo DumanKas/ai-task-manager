@@ -5,7 +5,44 @@ from datetime import datetime, timedelta
 from services.tasks import ALMATY
 from sqlalchemy import select
 from core.constans import STATUS_NEW,STATUS_DELETED,STATUS_COMPLETED
+from services.llm import ask_llm, LLMUnavailableError
+import pytest
 
+
+class FakeResponse:
+    def __init__(self, status_code: int, data = None):
+        self.status_code = status_code
+        self.data = data
+
+    def json(self):
+        return self.data
+    
+
+async def test_ask_llm_server_error_raises(monkeypatch):
+    async def replace_post(self, *args, **kwargs):
+        return FakeResponse(status_code=502)
+    async def fake_sleep(second: int):
+        pass
+
+    monkeypatch.setattr("httpx.AsyncClient.post", replace_post)
+    monkeypatch.setattr("asyncio.sleep", fake_sleep)
+    with pytest.raises(LLMUnavailableError):
+        await ask_llm([
+            {"role":"user","content":"Привет"}
+        ])
+
+
+async def test_ask_llm_returns_text(monkeypatch):
+    async def replace_post(self, *args, **kwargs):
+        return FakeResponse(status_code=200,data={"choices": [{"message": {"content": "Привет!"}}]})
+    async def fake_sleep(second: int):
+        pass
+    monkeypatch.setattr("httpx.AsyncClient.post", replace_post)
+    monkeypatch.setattr("asyncio.sleep", fake_sleep)
+    result = await ask_llm([
+        {"role":"user", "content":"Привет!"}
+    ])
+    assert result == "Привет!"
 
 async def test_future_task_goes_to_new(session,create_user):
     moment_now =datetime(2026,11,4,12,0,0, tzinfo = ALMATY)
