@@ -93,12 +93,12 @@ async def ask_llm(messages: list, max_retries: int = 3, base = 1):
                 await asyncio.sleep(wait)
                 continue
             
-            message = choices[0].get("message")
-            if not message or not message.get('content'):
+            message_data = choices[0].get("message")
+            if not message_data or not message_data.get('content'):
                 wait = base * (2 ** attempt)
                 await asyncio.sleep(wait)
                 continue
-            return message['content']
+            return message_data['content']
                   
 
         raise LLMUnavailableError("LLM не ответила после всех попыток")
