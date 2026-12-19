@@ -5,8 +5,6 @@ from config import settings
 from aiogram.client.default import DefaultBotProperties
 from handlers.start import router
 from handlers.task import router as task_router
-from core.database import engine
-from core.models import Base
 from services.tasks import restore_task_reminders
 from middlewares import DbSessionMiddleware
 from scheduler import scheduler
@@ -24,8 +22,6 @@ dp.include_router(router)
 
 async def main():
     logging.basicConfig(level=logging.INFO)
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
     scheduler.start()
     
     try:
