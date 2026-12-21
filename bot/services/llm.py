@@ -1,3 +1,5 @@
+import logging
+
 from config import settings
 import httpx
 from aiogram.types import Message
@@ -56,7 +58,7 @@ async def ask_llm(messages: list, max_retries: int = 3, base = 1):
     headers = {"Authorization": f"Bearer {LLM_TOKEN}",
                "content-type": "application/json"}
     payload = {
-        "model" : "recursive/flint-v1.0:free",
+        "model" : "prime-intellect/intellect-4:free",
         "messages": messages
     }
     async with httpx.AsyncClient() as client:
@@ -75,7 +77,8 @@ async def ask_llm(messages: list, max_retries: int = 3, base = 1):
                     wait = base * (2 ** attempt)
                     await asyncio.sleep(wait)
                     continue
-                     
+                if response.status_code >= 400:
+                    logging.error("LLM %s: %s", response.status_code, response.text)     
                 choices = data.get('choices')
                 if not choices:
                      wait = base * (2 ** attempt)
