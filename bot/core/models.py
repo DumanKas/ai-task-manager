@@ -27,9 +27,6 @@ class Task(Base):
     status: Mapped[str] = mapped_column(nullable=False, default="new")
     created_at: Mapped[datetime] = mapped_column(server_default = func.now())
     deadline: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-
-    
-
-    
+    priority: Mapped[int] = mapped_column(nullable=False, server_default="0")
 
     
