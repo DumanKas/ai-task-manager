@@ -1,5 +1,7 @@
 import asyncio
 from logging.config import fileConfig
+
+import sqlalchemy
 from bot.core.models import Base
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
@@ -13,10 +15,11 @@ from alembic import context
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
-if settings.DB_URL is None:
-    raise ValueError("DB_URL environment variable is not set.")
+if not config.get_main_option("sqlalchemy.url"):
+    if settings.DB_URL is None:
+        raise ValueError("DB_URL environment variable is not set.")
+    config.set_main_option("sqlalchemy.url", settings.DB_URL)
 
-config.set_main_option("sqlalchemy.url", settings.DB_URL)
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
 if config.config_file_name is not None:
@@ -45,13 +48,14 @@ def run_migrations_offline() -> None:
     Calls to context.execute() here emit the given string to the
     script output.
 
+    
     """
     url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=url,
-        target_metadata=target_metadata,
-        literal_binds=True,
-        dialect_opts={"paramstyle": "named"},
+    url=url,
+    target_metadata=target_metadata,
+    literal_binds=True,
+    dialect_opts={"paramstyle": "named"},
     )
 
     with context.begin_transaction():
